@@ -1,0 +1,38 @@
+name: Publish v2.8.0 Release (31.12.2026 08:00 TRT)
+
+on:
+  schedule:
+    # 31.12.2026 08:00 TRT (UTC+3) = 31.12.2026 05:00 UTC
+    - cron: '0 5 31 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-draft-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish v2.8.0 Draft Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          YEAR=$(date -u +%Y)
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$YEAR" != "2026" ]; then
+            echo "Not target year 2026 ($YEAR), skipping."
+            exit 0
+          fi
+
+          REL_ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=20" \
+            --jq '.[] | select(.tag_name == "v2.8.0" and .draft == true) | .id' | head -n 1)
+
+          if [ -z "$REL_ID" ]; then
+            echo "Draft release v2.8.0 not found (already published or removed)."
+            exit 0
+          fi
+
+          echo "Publishing draft release v2.8.0 (ID: $REL_ID)..."
+          gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${REL_ID}" \
+            -f draft=false \
+            -f make_latest=true \
+            --jq '{id, tag_name, draft, html_url}'
