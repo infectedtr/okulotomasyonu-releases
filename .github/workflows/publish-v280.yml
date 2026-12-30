@@ -33,6 +33,6 @@ jobs:
 
           echo "Publishing draft release v2.8.0 (ID: $REL_ID)..."
           gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${REL_ID}" \
-            -f draft=false \
+            -F draft=false \
             -f make_latest=true \
             --jq '{id, tag_name, draft, html_url}'
